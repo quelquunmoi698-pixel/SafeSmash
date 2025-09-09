@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="fr">
+<head> <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeSmash - Partis politiques</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f8fafc; color: #111; margin: 0; padding: 0; }
+    header { position: sticky; top: 0; background: #fff; padding: 1em; border-bottom: 1px solid #ddd; }
+    h1 { margin: 0; font-size: 1.5em; }
+    main { max-width: 900px; margin: auto; padding: 1em; }
+    .vote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin-top: 1em; }
+    .card { border: 1px solid #ddd; border-radius: 12px; background: #fff; overflow: hidden; cursor: pointer; transition: box-shadow 0.2s; text-align: center; padding: 1em; }
+    .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .leaderboard { margin-top: 2em; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; background: #fff; }
+    .leaderboard h2 { margin: 0; padding: 0.8em; font-size: 1.1em; border-bottom: 1px solid #ddd; background: #f1f5f9; }
+    .leaderboard ol { list-style: none; margin: 0; padding: 0; }
+    .leaderboard li { padding: 0.6em 1em; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
+    #namePrompt { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; }
+    #namePrompt input { padding: 0.5em; font-size: 1em; margin-top: 0.5em; border-radius: 6px; border: 1px solid #ccc; }
+    #namePrompt button { margin-top: 1em; padding: 0.5em 1em; font-size: 1em; border-radius: 6px; border: none; background-color: #007bff; color: #fff; cursor: pointer; }
+    #namePrompt button:hover { background-color: #0056b3; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SafeSmash - Partis politiques 🎯</h1>
+    <small>Quel parti te plaît le plus ?</small>
+  </header>
+  <main>
+    <div id="namePrompt">
+      <h2>Quel est ton prénom ?</h2>
+      <input type="text" id="userName" placeholder="Ton prénom" />
+      <button onclick="startVoting()">Commencer à voter</button>
+    </div>
+    <section id="votingSection" style="display:none;">
+      <h2>Quel parti te plaît le plus ?</h2>
+      <div class="vote-grid" id="voteZone"></div>
+      <section class="leaderboard">
+        <h2>Classement</h2>
+        <ol id="leaderboard"></ol>
+      </section>
+    </section>
+  </main>  <script>
+    let userName = '';
+
+    const entries = [
+      { name: "La République En Marche (LREM)", leader: "Emmanuel Macron", elo: 1000 },
+      { name: "Rassemblement National (RN)", leader: "Marine Le Pen", elo: 1000 },
+      { name: "Les Républicains (LR)", leader: "Éric Ciotti", elo: 1000 },
+      { name: "Parti Socialiste (PS)", leader: "Olivier Faure", elo: 1000 },
+      { name: "La France Insoumise (LFI)", leader: "Jean-Luc Mélenchon", elo: 1000 },
+      { name: "Europe Écologie Les Verts (EELV)", leader: "Sandrine Rousseau", elo: 1000 }
+    ];
+
+    function expectedScore(rA, rB) {
+      return 1 / (1 + Math.pow(10, (rB - rA) / 400));
+    }
+
+    function updateElo(rWinner, rLoser, k = 24) {
+      const eW = expectedScore(rWinner, rLoser);
+      const eL = expectedScore(rLoser, rWinner);
+      return [rWinner + k * (1 - eW), rLoser + k * (0 - eL)];
+    }
+
+    function pickPair() {
+      let a = Math.floor(Math.random() * entries.length);
+      let b = Math.floor(Math.random() * entries.length);
+      while (a === b) b = Math.floor(Math.random() * entries.length);
+      return [a, b];
+    }
+
+    function renderPair() {
+      const zone = document.getElementById("voteZone");
+      zone.innerHTML = "";
+      const [iA, iB] = pickPair();
+      [iA, iB].forEach((idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<strong>${entries[idx].name}</strong><br/><em>Leader: ${entries[idx].leader}</em>`;
+        card.onclick = () => {
+          const other = idx === iA ? iB : iA;
+          const [newW, newL] = updateElo(entries[idx].elo, entries[other].elo);
+          entries[idx].elo = newW;
+          entries[other].elo = newL;
+          renderLeaderboard();
+          renderPair();
+        };
+        zone.appendChild(card);
+      });
+    }
+
+    function renderLeaderboard() {
+      const list = document.getElementById("leaderboard");
+      list.innerHTML = "";
+      entries.sort((a, b) => b.elo - a.elo);
+      entries.forEach((e) => {
+        const li = document.createElement("li");
+        li.textContent = `${e.name} — Leader: ${e.leader} — Elo ${Math.round(e.elo)}`;
+        list.appendChild(li);
+      });
+    }
+
+    function startVoting() {
+      const input = document.getElementById('userName').value.trim();
+      if(input === '') {
+        alert('Merci de saisir ton prénom !');
+        return;
+      }
+      userName = input;
+      document.getElementById('namePrompt').style.display = 'none';
+      document.getElementById('votingSection').style.display = 'block';
+      renderLeaderboard();
+      renderPair();
+    }
+  </script></body>
+</html>
